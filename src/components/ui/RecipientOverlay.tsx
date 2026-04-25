@@ -13,17 +13,24 @@ interface RecipientOverlayProps {
 
 export default function RecipientOverlay({ postcardData, onClose, isFullPage }: RecipientOverlayProps) {
   const [flipped, setFlipped] = useState(false);
-  const [vw, setVw] = useState(typeof window !== 'undefined' ? window.innerWidth : 800);
+  const [dims, setDims] = useState<{ w: number; h: number } | null>(null);
 
   useEffect(() => {
-    const onR = () => setVw(window.innerWidth);
-    window.addEventListener('resize', onR);
-    return () => window.removeEventListener('resize', onR);
+    const measure = () => setDims({ w: window.innerWidth, h: window.innerHeight });
+    measure();
+    window.addEventListener('resize', measure);
+    window.addEventListener('orientationchange', measure);
+    return () => {
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('orientationchange', measure);
+    };
   }, []);
 
   const W = 720, H = 470;
-  const availW = Math.min(vw - 40, 720);
-  const scale = Math.min(1, availW / W);
+  // Reserve ~200px vertical space for heading + footer text
+  const availW = dims ? Math.min(dims.w - 40, 720) : 720;
+  const availH = dims ? Math.max(200, dims.h - 200) : 470;
+  const scale = dims ? Math.min(1, availW / W, availH / H) : 1;
 
   return (
     <div style={{
@@ -33,6 +40,8 @@ export default function RecipientOverlay({ postcardData, onClose, isFullPage }: 
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       flexDirection: 'column', gap: 30,
       backdropFilter: 'blur(6px)',
+      opacity: dims ? 1 : 0,
+      transition: 'opacity 0.3s ease',
     }}>
       {onClose && (
         <div style={{ position: 'absolute', top: 28, left: 32, right: 32, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
